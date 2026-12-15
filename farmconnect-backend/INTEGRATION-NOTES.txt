@@ -1,0 +1,20 @@
+FarmConnect frontend/backend integration update
+
+Apply the contents of this archive by copying its `app` folder into the existing
+farmconnect-backend project folder and allowing the updated files to overwrite
+the old source files. Keep your existing `.env` file; this archive contains no
+credentials or environment secrets.
+
+Backend additions/changes:
+- `GET /api/auth/profile`: returns the authenticated profile and farmer details.
+- Farmer registration metadata now includes role=farmer, which the existing
+  on_auth_user_created trigger needs to create a farmer-role profile.
+- `GET /api/marketplace/{listing_id}`: public approved-listing detail endpoint.
+- `GET /api/admin/listings?status=pending|approved|rejected`: supports the
+  existing moderation tabs.
+- Farmer's own listings include crop catalogue details.
+- Listing update now selects the updated row before checking the response.
+- CORS allows both localhost:3000 and 127.0.0.1:3000.
+
+The frontend keeps Supabase Auth for sign-in/session handling and sends the
+current access token to FastAPI for application data operations.
