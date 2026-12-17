@@ -1,56 +1,51 @@
-import type { CropStatus, UserRole } from "@/types/database";
+import type { CropStatus, ListingAvailability, UserRole } from "@/types/database";
 
-const CROP_STATUS_STYLES: Record<
-  CropStatus,
-  { label: string; classes: string }
-> = {
-  approved: {
-    label: "Approved",
-    classes: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20",
-  },
-  pending: {
-    label: "Pending Review",
-    classes: "bg-amber-50 text-amber-700 ring-1 ring-amber-600/20",
-  },
-  rejected: {
-    label: "Rejected",
-    classes: "bg-rose-50 text-rose-700 ring-1 ring-rose-600/20",
-  },
+const BASE =
+  "inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 text-xs font-medium whitespace-nowrap";
+
+const CROP_STATUS_STYLES: Record<CropStatus, { label: string; classes: string; dot: string }> = {
+  approved: { label: "Approved", classes: "bg-accent-soft text-primary", dot: "bg-accent" },
+  pending: { label: "Pending review", classes: "bg-warning-soft text-warning", dot: "bg-warning" },
+  rejected: { label: "Rejected", classes: "bg-danger-soft text-danger", dot: "bg-danger" },
 };
 
-const ROLE_STYLES: Record<UserRole, { label: string; classes: string }> = {
-  farmer: {
-    label: "Farmer",
-    classes: "bg-emerald-100 text-emerald-800",
-  },
-  consumer: {
-    label: "Consumer",
-    classes: "bg-sky-100 text-sky-800",
-  },
-  admin: {
-    label: "Admin",
-    classes: "bg-amber-100 text-amber-800",
-  },
+const ROLE_LABELS: Record<UserRole, string> = {
+  farmer: "Farmer",
+  consumer: "Consumer",
+  admin: "Admin",
 };
 
 export function CropStatusBadge({ status }: { status: CropStatus }) {
-  const cfg = CROP_STATUS_STYLES[status];
+  const cfg = CROP_STATUS_STYLES[status] ?? CROP_STATUS_STYLES.pending;
   return (
-    <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${cfg.classes}`}
-    >
+    <span className={`${BASE} ${cfg.classes}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${cfg.dot}`} aria-hidden="true" />
       {cfg.label}
     </span>
   );
 }
 
-export function RoleBadge({ role }: { role: UserRole }) {
-  const cfg = ROLE_STYLES[role];
+export function AvailabilityBadge({ availability }: { availability?: ListingAvailability }) {
+  const available = availability !== "unavailable";
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${cfg.classes}`}
+      className={`${BASE} ${
+        available ? "bg-muted text-foreground" : "bg-muted text-muted-foreground"
+      }`}
     >
-      {cfg.label}
+      <span
+        className={`h-1.5 w-1.5 rounded-full ${available ? "bg-accent" : "bg-subtle-foreground"}`}
+        aria-hidden="true"
+      />
+      {available ? "Available" : "Unavailable"}
+    </span>
+  );
+}
+
+export function RoleBadge({ role }: { role: UserRole }) {
+  return (
+    <span className={`${BASE} border border-border bg-surface text-muted-foreground`}>
+      {ROLE_LABELS[role]}
     </span>
   );
 }

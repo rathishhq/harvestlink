@@ -1,80 +1,76 @@
 import Link from "next/link";
-import { Leaf, MapPin, Package, ArrowRight } from "lucide-react";
+import { Leaf, MapPin, Sprout } from "lucide-react";
 import type { Crop } from "@/types/database";
+import { formatDate, formatPrice } from "@/components/ui";
 
 export function CropCard({ crop }: { crop: Crop }) {
-  const farmerLabel =
-    crop.farmer?.farm_name || crop.farmer?.full_name || "Local Farm";
+  const farmerName = crop.farmer?.farm_name || crop.farmer?.full_name || null;
+  const harvest = formatDate(crop.harvest_date);
+  const unavailable = crop.availability === "unavailable" || crop.quantity_available <= 0;
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-100">
+    <article className="group relative flex flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-card transition-shadow hover:shadow-raised">
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
         {crop.image_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={crop.image_url}
             alt={crop.name}
-            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-emerald-50 text-emerald-700">
-            <Leaf className="h-10 w-10" />
+          <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-subtle-foreground">
+            <Sprout className="h-8 w-8" aria-hidden="true" />
+            <span className="text-xs">No photo</span>
           </div>
         )}
-
-        <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-          <span className="rounded-full bg-white/95 px-2.5 py-1 text-xs font-medium text-stone-700 shadow-xs backdrop-blur-xs">
-            {crop.category}
+        {crop.is_organic && (
+          <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-sm bg-surface px-2 py-0.5 text-xs font-medium text-primary">
+            <Leaf className="h-3 w-3 text-accent" aria-hidden="true" />
+            Organic
           </span>
-          {crop.is_organic && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-700 px-2.5 py-1 text-xs font-medium text-white shadow-xs">
-              <Leaf className="h-3 w-3" />
-              Organic
-            </span>
-          )}
-        </div>
+        )}
       </div>
 
-      <div className="flex flex-1 flex-col p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h3 className="text-lg font-semibold text-stone-900 line-clamp-1">
+      <div className="flex flex-1 flex-col gap-3 p-4">
+        <div className="flex flex-col gap-0.5">
+          <p className="text-xs font-medium text-muted-foreground">{crop.category}</p>
+          <h3 className="line-clamp-1 text-base font-semibold text-foreground">
+            <Link href={`/marketplace/${crop.id}`} className="after:absolute after:inset-0">
               {crop.name}
-            </h3>
-            <p className="mt-0.5 text-sm font-medium text-emerald-700">
-              {farmerLabel}
-            </p>
-          </div>
-          <div className="shrink-0 text-right">
-            <p className="text-lg font-bold text-stone-900">
-              ₹{crop.price_per_unit}
-            </p>
-            <p className="text-xs text-stone-500">per {crop.unit}</p>
-          </div>
+            </Link>
+          </h3>
         </div>
 
-        <p className="mt-3 text-sm text-stone-600 line-clamp-2">
-          {crop.description}
+        <p className="flex items-baseline gap-1">
+          <span className="text-xl font-semibold tracking-tight text-primary tabular-nums">
+            {formatPrice(crop.price_per_unit)}
+          </span>
+          <span className="text-sm text-muted-foreground">/ {crop.unit}</span>
         </p>
 
-        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-stone-100 pt-3 text-xs text-stone-500">
-          <span className="inline-flex items-center gap-1">
-            <Package className="h-3.5 w-3.5 text-emerald-600" />
-            {crop.quantity_available} {crop.unit} available
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <MapPin className="h-3.5 w-3.5 text-amber-600" />
-            {crop.location}
-          </span>
-        </div>
-
-        <Link
-          href={`/marketplace/${crop.id}`}
-          className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800"
-        >
-          View Crop &amp; Farmer Info
-          <ArrowRight className="h-4 w-4" />
-        </Link>
+        <dl className="mt-auto flex flex-col gap-1.5 border-t border-border pt-3 text-sm">
+          <div className="flex items-center justify-between gap-2">
+            <dt className="sr-only">Quantity available</dt>
+            <dd className={unavailable ? "text-muted-foreground" : "text-foreground"}>
+              {unavailable ? "Currently unavailable" : `${crop.quantity_available} ${crop.unit} available`}
+            </dd>
+            {harvest && (
+              <>
+                <dt className="sr-only">Harvest date</dt>
+                <dd className="text-xs text-muted-foreground">Harvested {harvest}</dd>
+              </>
+            )}
+          </div>
+          <div className="flex items-center gap-1.5 text-muted-foreground">
+            <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <dt className="sr-only">Location</dt>
+            <dd className="line-clamp-1">
+              {farmerName ? `${farmerName} · ${crop.location}` : crop.location}
+            </dd>
+          </div>
+        </dl>
       </div>
     </article>
   );

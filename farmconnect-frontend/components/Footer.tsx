@@ -3,40 +3,42 @@ import { Sprout } from "lucide-react";
 
 export function Footer() {
   return (
-    <footer className="mt-auto border-t border-stone-200 bg-white">
-      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-700 text-white">
-            <Sprout className="h-4 w-4" />
-          </span>
-          <div>
-            <p className="text-sm font-semibold text-stone-900">
-              HarvestLink — Local Farmer Market Information System
-            </p>
-            <p className="text-xs text-stone-500">
-              Connecting local farmers directly with consumers with transparent
-              crop availability, prices, and contact info.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap gap-5 text-sm font-medium text-stone-600">
-          <Link href="/" className="hover:text-emerald-700">
-            Home
+    <footer className="mt-20 border-t border-border bg-surface">
+      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 md:flex-row md:items-start md:justify-between">
+        <div className="flex max-w-xs flex-col gap-3">
+          <Link href="/" className="flex items-center gap-2 text-primary">
+            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
+              <Sprout className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
+            <span className="text-sm font-semibold">FarmConnect</span>
           </Link>
-          <Link href="/marketplace" className="hover:text-emerald-700">
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            A local farmer market information system. Farmers list what they grow, buyers
+            contact them directly.
+          </p>
+        </div>
+        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-2 text-sm">
+          <p className="col-span-2 pb-1 text-xs font-semibold uppercase tracking-wider text-subtle-foreground">
+            Explore
+          </p>
+          <Link href="/marketplace" className="text-muted-foreground hover:text-foreground">
             Marketplace
           </Link>
-          <Link href="/register" className="hover:text-emerald-700">
-            Register
+          <Link href="/register" className="text-muted-foreground hover:text-foreground">
+            Join as a farmer
           </Link>
-          <Link href="/farmer" className="hover:text-emerald-700">
-            Farmer Portal
+          <Link href="/login" className="text-muted-foreground hover:text-foreground">
+            Log in
           </Link>
-          <Link href="/admin" className="hover:text-emerald-700">
-            Admin
+          <Link href="/register" className="text-muted-foreground hover:text-foreground">
+            Create account
           </Link>
-        </div>
+        </nav>
+      </div>
+      <div className="border-t border-border">
+        <p className="mx-auto max-w-6xl px-4 py-4 text-xs text-subtle-foreground sm:px-6">
+          {"FarmConnect connects buyers and farmers. Prices and availability are set by each farmer."}
+        </p>
       </div>
     </footer>
   );

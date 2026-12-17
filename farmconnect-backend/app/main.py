@@ -8,9 +8,6 @@ from app.routes.crop_routes import router as crop_router
 from app.routes.listing_routes import router as listing_router
 from app.routes.marketplace_routes import router as marketplace_router
 from app.routes.admin_routes import router as admin_router
-from app.routes.cart_routes import router as cart_router
-from app.routes.order_routes import router as order_router
-from app.routes.payment_routes import router as payment_router
 from app.routes.notification_routes import router as notification_router
 
 
@@ -38,9 +35,6 @@ app.include_router(auth_router)
 app.include_router(listing_router)
 app.include_router(marketplace_router)
 app.include_router(admin_router)
-app.include_router(cart_router)
-app.include_router(order_router)
-app.include_router(payment_router)
 app.include_router(image_router)
 app.include_router(notification_router)
 

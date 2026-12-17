@@ -1,34 +1,46 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import Link from "next/link";
-import {
-  ArrowRight,
-  CheckCircle2,
-  MapPin,
-  PhoneCall,
-  ShieldCheck,
-  Sprout,
-  Store,
-  Tractor,
-  Users,
-} from "lucide-react";
+import { useEffect, useState } from "react";
+import Image from "next/image";
+import { ArrowRight, ClipboardCheck, PhoneCall, Search, Sprout } from "lucide-react";
 import { CropCard } from "@/components/CropCard";
+import { BackendNotice, isLiveDataConfigured } from "@/components/BackendNotice";
+import { ButtonLink, EmptyState, Notice } from "@/components/ui";
 import { getMarketplaceCrops } from "@/services/api";
 import type { Crop } from "@/types/database";
 
+const STEPS = [
+  {
+    icon: Sprout,
+    title: "Farmers list their harvest",
+    body: "Crop, price per unit, quantity on hand and a photo. Listings are reviewed before they go live.",
+  },
+  {
+    icon: Search,
+    title: "Buyers browse nearby produce",
+    body: "Search by crop or category and compare prices set by the farmers themselves.",
+  },
+  {
+    icon: PhoneCall,
+    title: "Contact the farmer directly",
+    body: "Call, message on WhatsApp or email. You agree on pickup or delivery with the farmer.",
+  },
+];
+
 export default function HomePage() {
-  const [featuredCrops, setFeaturedCrops] = useState<Crop[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [featured, setFeatured] = useState<Crop[]>([]);
+  const [loading, setLoading] = useState(isLiveDataConfigured);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!isLiveDataConfigured) return;
     let active = true;
-    getMarketplaceCrops()
-      .then((crops) => {
-        if (active) setFeaturedCrops(crops.slice(0, 3));
+    getMarketplaceCrops({ sortBy: "newest" })
+      .then((data) => {
+        if (active) setFeatured(data.slice(0, 4));
       })
-      .catch(() => {
-        if (active) setFeaturedCrops([]);
+      .catch((err) => {
+        if (active) setError(err instanceof Error ? err.message : "Could not load listings.");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -39,235 +51,128 @@ export default function HomePage() {
   }, []);
 
   return (
-    <div className="space-y-20 pb-20">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden border-b border-emerald-900/10 bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800 text-white">
-        <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-12 lg:items-center lg:px-8">
-          <div className="space-y-6 lg:col-span-7">
-            <span className="inline-flex items-center gap-2 rounded-full bg-emerald-800/80 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-emerald-100 ring-1 ring-emerald-500/30">
-              <Sprout className="h-3.5 w-3.5 text-amber-300" />
-              Local Farmer Market Information System
-            </span>
-
-            <h1 className="text-4xl font-bold tracking-tight sm:text-5xl lg:text-[3.25rem] lg:leading-[1.1]">
-              Fresh Harvests Straight From{" "}
-              <span className="text-amber-300">Local Farmers</span> to Your
-              Table
+    <div className="flex flex-col">
+      <section className="border-b border-border">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 md:py-20">
+          <div className="flex flex-col gap-6 fc-rise">
+            <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+              Local farmer market
+            </p>
+            <h1 className="text-4xl font-semibold leading-tight tracking-tight text-primary text-balance sm:text-5xl">
+              Buy fresh produce directly from local farmers.
             </h1>
-
-            <p className="max-w-2xl text-base leading-relaxed text-emerald-100/90 sm:text-lg">
-              HarvestLink connects farmers directly with consumers by providing
-              real-time crop availability, transparent farm-gate prices, and
-              direct farmer contact information — eliminating middlemen and
-              supporting local agriculture.
+            <p className="max-w-md text-base leading-relaxed text-muted-foreground text-pretty">
+              See what nearby farms have harvested, what it costs, and how much is left. Then
+              get in touch with the grower yourself. No middlemen, no checkout.
             </p>
-
-            <div className="flex flex-wrap gap-3 pt-2">
-              <Link
-                href="/marketplace"
-                className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-6 py-3.5 text-sm font-bold text-stone-950 shadow-sm transition hover:bg-amber-300"
-              >
-                <Store className="h-4 w-4" />
-                Browse Marketplace
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/register"
-                className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-800/40 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-emerald-800"
-              >
-                Join as Farmer or Consumer
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-3 gap-4 border-t border-emerald-700/60 pt-6 text-sm">
-              <div>
-                <p className="text-2xl font-bold text-white">100%</p>
-                <p className="text-xs text-emerald-200">
-                  Direct Farmer Contact
-                </p>
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-white">0%</p>
-                <p className="text-xs text-emerald-200">Broker Commission</p>
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-white">Verified</p>
-                <p className="text-xs text-emerald-200">
-                  Admin-Approved Listings
-                </p>
-              </div>
+            <div className="flex flex-wrap gap-3">
+              <ButtonLink href="/marketplace" size="lg">
+                Browse produce
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </ButtonLink>
+              <ButtonLink href="/register" size="lg" variant="secondary">
+                Join as a farmer
+              </ButtonLink>
             </div>
           </div>
-
-          {/* Quick Role Navigation Card */}
-          <div className="lg:col-span-5">
-            <div className="rounded-3xl border border-emerald-700/60 bg-white/95 p-6 text-stone-900 shadow-2xl backdrop-blur-xs">
-              <h2 className="text-lg font-bold text-stone-900">
-                Platform Portals
-              </h2>
-              <p className="mt-1 text-sm text-stone-600">
-                Jump directly to any role workflow in the system:
-              </p>
-
-              <div className="mt-5 space-y-3">
-                <Link
-                  href="/marketplace"
-                  className="flex items-center justify-between rounded-2xl border border-stone-200 bg-stone-50 p-4 transition hover:border-emerald-500 hover:bg-emerald-50/50"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-                      <Store className="h-5 w-5" />
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold text-stone-900">
-                        Consumer Marketplace
-                      </p>
-                      <p className="text-xs text-stone-500">
-                        Explore crops, prices &amp; farmer contacts
-                      </p>
-                    </div>
-                  </div>
-                  <ArrowRight className="h-4 w-4 text-stone-400" />
-                </Link>
-
-                <Link
-                  href="/farmer"
-                  className="flex items-center justify-between rounded-2xl border border-stone-200 bg-stone-50 p-4 transition hover:border-emerald-500 hover:bg-emerald-50/50"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
-                      <Tractor className="h-5 w-5" />
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold text-stone-900">
-                        Farmer Dashboard
-                      </p>
-                      <p className="text-xs text-stone-500">
-                        Manage farm profile, stock &amp; add crops
-                      </p>
-                    </div>
-                  </div>
-                  <ArrowRight className="h-4 w-4 text-stone-400" />
-                </Link>
-
-                <Link
-                  href="/admin"
-                  className="flex items-center justify-between rounded-2xl border border-stone-200 bg-stone-50 p-4 transition hover:border-emerald-500 hover:bg-emerald-50/50"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
-                      <ShieldCheck className="h-5 w-5" />
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold text-stone-900">
-                        Admin Moderation
-                      </p>
-                      <p className="text-xs text-stone-500">
-                        Approve or reject submitted crop listings
-                      </p>
-                    </div>
-                  </div>
-                  <ArrowRight className="h-4 w-4 text-stone-400" />
-                </Link>
-              </div>
-            </div>
+          <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-muted fc-rise [animation-delay:120ms]">
+            <Image
+              src="/images/hero-farm.png"
+              alt="A farmer holding a basket of freshly harvested tomatoes, okra and chillies beside a vegetable field"
+              fill
+              priority
+              sizes="(min-width: 768px) 50vw, 100vw"
+              className="object-cover"
+            />
           </div>
         </div>
       </section>
 
-      {/* How It Works */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
-            How the Local Farmer Market Works
+      <section aria-labelledby="how-heading" className="border-b border-border bg-surface">
+        <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-14 sm:px-6">
+          <h2 id="how-heading" className="text-xl font-semibold tracking-tight text-foreground">
+            How FarmConnect works
           </h2>
-          <p className="mx-auto mt-2 max-w-2xl text-sm text-stone-600 sm:text-base">
-            A simple, transparent three-step workflow designed for rural growers
-            and local buyers.
-          </p>
-        </div>
-
-        <div className="mt-10 grid gap-6 md:grid-cols-3">
-          <div className="rounded-2xl border border-stone-200 bg-white p-6 shadow-xs">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-              <Users className="h-5 w-5" />
-            </div>
-            <h3 className="mt-4 text-lg font-semibold text-stone-900">
-              1. Farmers List Fresh Crops
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-stone-600">
-              Registered farmers upload crop photos, available quantity, harvest
-              date, and fair per-unit pricing from their dashboard.
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-stone-200 bg-white p-6 shadow-xs">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
-              <CheckCircle2 className="h-5 w-5" />
-            </div>
-            <h3 className="mt-4 text-lg font-semibold text-stone-900">
-              2. Admin Verifies Listings
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-stone-600">
-              Market administrators review every submitted crop listing to
-              ensure accurate descriptions, clear pricing, and valid farmer
-              contacts.
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-stone-200 bg-white p-6 shadow-xs">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
-              <PhoneCall className="h-5 w-5" />
-            </div>
-            <h3 className="mt-4 text-lg font-semibold text-stone-900">
-              3. Consumers Connect Directly
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-stone-600">
-              Buyers browse approved listings by category or location and call
-              or email farmers directly to arrange pickup or delivery.
-            </p>
-          </div>
+          <ol className="grid gap-8 md:grid-cols-3">
+            {STEPS.map((step) => (
+              <li key={step.title} className="flex flex-col gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-md bg-accent-soft text-primary">
+                  <step.icon className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <h3 className="text-base font-semibold text-foreground">{step.title}</h3>
+                <p className="text-sm leading-relaxed text-muted-foreground">{step.body}</p>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
-      {/* Featured Approved Crops */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-700">
-              <MapPin className="h-3.5 w-3.5" />
-              Freshly Approved Produce
-            </span>
-            <h2 className="mt-1 text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
-              Featured Marketplace Listings
-            </h2>
+      <section aria-labelledby="fresh-heading" className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6">
+        <div className="flex flex-col gap-6">
+          <div className="flex items-end justify-between gap-4">
+            <div className="flex flex-col gap-1">
+              <h2 id="fresh-heading" className="text-xl font-semibold tracking-tight text-foreground">
+                Recently listed
+              </h2>
+              <p className="text-sm text-muted-foreground">Approved listings from local farms.</p>
+            </div>
+            <ButtonLink href="/marketplace" variant="ghost" size="sm">
+              View all
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </ButtonLink>
           </div>
 
-          <Link
-            href="/marketplace"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
-          >
-            View all crops
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
+          <BackendNotice />
+          {error && <Notice tone="error">{error}</Notice>}
 
-        {loading ? (
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3].map((item) => (
-              <div
-                key={item}
-                className="h-96 animate-pulse rounded-2xl border border-stone-200 bg-white"
+          {loading ? (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {[0, 1, 2, 3].map((n) => (
+                <div key={n} className="h-80 animate-pulse rounded-lg bg-muted" />
+              ))}
+            </div>
+          ) : featured.length > 0 ? (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {featured.map((crop) => (
+                <CropCard key={crop.id} crop={crop} />
+              ))}
+            </div>
+          ) : (
+            isLiveDataConfigured &&
+            !error && (
+              <EmptyState
+                icon={Sprout}
+                title="No produce listed yet"
+                description="Approved listings from local farmers will appear here."
+                action={<ButtonLink href="/register">List your harvest</ButtonLink>}
               />
-            ))}
+            )
+          )}
+        </div>
+      </section>
+
+      <section className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+        <div className="flex flex-col items-start gap-6 rounded-lg bg-primary px-6 py-10 text-primary-foreground sm:px-10 md:flex-row md:items-center md:justify-between">
+          <div className="flex max-w-lg flex-col gap-2">
+            <h2 className="text-2xl font-semibold tracking-tight text-balance">
+              Grow it? List it.
+            </h2>
+            <p className="text-sm leading-relaxed text-primary-foreground/80">
+              Create a free farmer account, post your crop with a price and quantity, and buyers
+              in your area will contact you directly.
+            </p>
           </div>
-        ) : (
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {featuredCrops.map((crop) => (
-              <CropCard key={crop.id} crop={crop} />
-            ))}
+          <div className="flex items-center gap-3">
+            <ClipboardCheck className="hidden h-5 w-5 text-accent sm:block" aria-hidden="true" />
+            <ButtonLink
+              href="/register"
+              size="lg"
+              className="bg-surface text-primary hover:bg-accent-soft"
+            >
+              Start listing
+            </ButtonLink>
           </div>
-        )}
+        </div>
       </section>
     </div>
   );

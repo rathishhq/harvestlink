@@ -220,19 +220,31 @@ def approve_listing(
     try:
         user_db = get_user_supabase(credentials.credentials)
 
+        existing = (
+            user_db.table("listings")
+            .select("id")
+            .eq("id", listing_id)
+            .limit(1)
+            .execute()
+        )
+        if not existing.data:
+            raise HTTPException(
+                status_code=404,
+                detail="Listing not found."
+            )
+
         result = (
             user_db.table("listings")
             .update({"approval_status": "approved", "rejection_reason": None})
             .eq("id", listing_id)
-            .eq("approval_status", "pending")
-            .select("id, approval_status")
+            .select("id, approval_status, rejection_reason")
             .execute()
         )
 
         if not result.data:
             raise HTTPException(
-                status_code=409,
-                detail="Listing not found or has already been reviewed."
+                status_code=500,
+                detail="Unable to update listing approval status."
             )
 
         _notify_listing_farmer(
@@ -267,28 +279,42 @@ def reject_listing(
 ):
     try:
         user_db = get_user_supabase(credentials.credentials)
+
+        existing = (
+            user_db.table("listings")
+            .select("id")
+            .eq("id", listing_id)
+            .limit(1)
+            .execute()
+        )
+        if not existing.data:
+            raise HTTPException(
+                status_code=404,
+                detail="Listing not found."
+            )
+
         reason = (
             data.rejection_reason.strip()
-            if data and data.rejection_reason
+            if data and data.rejection_reason and data.rejection_reason.strip()
             else None
         )
-        update_payload: dict[str, str | None] = {"approval_status": "rejected"}
-        if reason is not None:
-            update_payload["rejection_reason"] = reason
+        update_payload: dict[str, str | None] = {
+            "approval_status": "rejected",
+            "rejection_reason": reason,
+        }
 
         result = (
             user_db.table("listings")
             .update(update_payload)
             .eq("id", listing_id)
-            .eq("approval_status", "pending")
             .select("id, approval_status, rejection_reason")
             .execute()
         )
 
         if not result.data:
             raise HTTPException(
-                status_code=409,
-                detail="Listing not found or has already been reviewed."
+                status_code=500,
+                detail="Unable to update listing rejection status."
             )
 
         msg = (
@@ -321,7 +347,7 @@ def reject_listing(
 
 @router.get("/overview")
 def get_admin_overview(current_admin=Depends(get_current_admin)):
-    """Return high-level listing, user, and order counts for the admin dashboard."""
+    """Return high-level listing and user counts for the admin dashboard."""
     try:
         listings_res = (
             supabase_admin.table("listings")
@@ -342,13 +368,6 @@ def get_admin_overview(current_admin=Depends(get_current_admin)):
         profiles_res = supabase_admin.table("profiles").select("role").execute()
         profile_rows = profiles_res.data or []
 
-        orders_res = (
-            supabase_admin.table("orders")
-            .select("status, payment_status, total_amount")
-            .execute()
-        )
-        order_rows = orders_res.data or []
-
         return {
             "success": True,
             "overview": {
@@ -363,12 +382,6 @@ def get_admin_overview(current_admin=Depends(get_current_admin)):
                     "farmers": sum(1 for r in profile_rows if r.get("role") == "farmer"),
                     "consumers": sum(1 for r in profile_rows if r.get("role") == "consumer"),
                     "admins": sum(1 for r in profile_rows if r.get("role") == "admin"),
-                },
-                "orders": {
-                    "total": len(order_rows),
-                    "paid": sum(1 for r in order_rows if r.get("payment_status") == "success"),
-                    "pending": sum(1 for r in order_rows if r.get("status") == "pending"),
-                    "cancelled": sum(1 for r in order_rows if r.get("status") == "cancelled"),
                 },
             },
         }
@@ -453,33 +466,4 @@ def update_admin_user_role(
         raise HTTPException(
             status_code=400,
             detail="Unable to update user role.",
-        )
-
-
-@router.get("/orders")
-def get_admin_orders(current_admin=Depends(get_current_admin)):
-    """Monitor platform orders, items, and payment statuses."""
-    try:
-        result = (
-            supabase_admin.table("orders")
-            .select(
-                "id, consumer_id, delivery_address, total_amount, status, "
-                "payment_status, payment_method, created_at, "
-                "order_items(id, listing_id, farmer_id, crop_name, quantity, unit, unit_price, subtotal, item_status)"
-            )
-            .order("created_at", desc=True)
-            .limit(100)
-            .execute()
-        )
-        orders = result.data or []
-        return {
-            "success": True,
-            "count": len(orders),
-            "orders": orders,
-        }
-    except Exception as exc:
-        print("ADMIN ORDERS ERROR:", repr(exc), flush=True)
-        raise HTTPException(
-            status_code=500,
-            detail="Unable to load orders.",
         )

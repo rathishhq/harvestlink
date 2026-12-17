@@ -11,6 +11,14 @@ from app.routes.auth_routes import get_current_user, security
 router = APIRouter(prefix="/api/notifications", tags=["Notifications"])
 
 
+def _is_missing_notifications_table_error(exc: Exception) -> bool:
+    """Return True only when PostgREST reports that public.notifications is absent (PGRST205)."""
+    if getattr(exc, "code", None) == "PGRST205":
+        return True
+    text = repr(exc)
+    return "PGRST205" in text and "notifications" in text
+
+
 @router.get("/")
 def list_my_notifications(
     unread_only: bool = Query(default=False),
@@ -60,6 +68,13 @@ def list_my_notifications(
             "notifications": notifications,
         }
     except Exception as exc:
+        if _is_missing_notifications_table_error(exc):
+            return {
+                "success": True,
+                "count": 0,
+                "unread_count": 0,
+                "notifications": [],
+            }
         print("LIST NOTIFICATIONS ERROR:", repr(exc), flush=True)
         raise HTTPException(
             status_code=500,
