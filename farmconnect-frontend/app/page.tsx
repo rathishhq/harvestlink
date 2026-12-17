@@ -165,6 +165,7 @@ export default function HomePage() {
           <div className="flex items-center gap-3">
             <ClipboardCheck className="hidden h-5 w-5 text-accent sm:block" aria-hidden="true" />
             
+
 <ButtonLink
   href="/register"
   size="lg"
@@ -173,6 +174,7 @@ export default function HomePage() {
   Join as a Farmer
   <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
 </ButtonLink>
+
 
           </div>
         </div>
