@@ -164,13 +164,16 @@ export default function HomePage() {
           </div>
           <div className="flex items-center gap-3">
             <ClipboardCheck className="hidden h-5 w-5 text-accent sm:block" aria-hidden="true" />
-            <ButtonLink
-              href="/register"
-              size="lg"
-              className="bg-surface text-primary hover:bg-accent-soft"
-            >
-              Start listing
-            </ButtonLink>
+            
+<ButtonLink
+  href="/register"
+  size="lg"
+  className="group h-12 rounded-full bg-white px-7 font-semibold text-primary shadow-lg ring-1 ring-white/20 transition-all duration-300 hover:-translate-y-1 hover:bg-accent-soft hover:shadow-xl"
+>
+  Join as a Farmer
+  <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
+</ButtonLink>
+
           </div>
         </div>
       </section>
